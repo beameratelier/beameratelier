@@ -1,239 +1,493 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Beamer Atelier</title>
-
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="FINN3101 Financial Derivatives &amp; Financial Engineering multi-asset shares and options trading simulator.">
+  <title>FINN3101 | Financial Derivatives &amp; Financial Engineering</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("finn3101-theme") === "dark" ? "dark" : "light";</script>
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
-
 <body>
+  <header class="site-header">
+    <div class="header-toggles">
+      <button class="theme-toggle" id="themeButton" type="button" aria-label="Dark mode" aria-pressed="false">
+        <span>Dark</span><span class="theme-switch" aria-hidden="true"></span>
+      </button>
+      <button class="theme-toggle" id="practiceButton" type="button" aria-label="Practice session" aria-pressed="true">
+        <span>Practice</span><span class="theme-switch" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="brand-lockup">
+      <div class="brand-mark" aria-hidden="true">F</div>
+      <div>
+        <p class="eyebrow light">FINN3101 · Financial Derivatives & Financial Engineering</p>
+        <h1>Derivatives Trading Portal</h1>
+      </div>
+    </div>
+    <div class="header-summary" aria-label="Current account summary">
+      <div><span>Trading day</span><strong id="headerDay">01 / 20</strong></div>
+      <div><span>Portfolio equity</span><strong id="headerEquity">£100,000.00</strong></div>
+      <button class="button button-header" id="downloadButton" type="button">Download activity</button>
+      <button class="button button-header danger" id="resetButton" type="button">Reset</button>
+    </div>
+  </header>
 
-<header id="top">
-  <h1>Beamer Atelier</h1>
-  <h2>Elegant LaTeX Beamer themes for academic and research presentations.</h2>
+  <main>
+    <section class="session-bar" aria-labelledby="sessionTitle">
+      <div>
+        <p id="sessionModeLabel" class="eyebrow">Practice session · Reset without a password</p>
+        <h2 id="sessionTitle">Build and manage a multi-asset portfolio</h2>
+        <p>Trade shares, calls and puts across ten fictional companies. Prices move every second while this tab is visible, with occasional high-volatility periods in individual stocks, and when you end the trading day.</p>
+      </div>
+      <div class="session-controls">
+        <div class="progress-copy"><span id="dayLabel">Day 01 of 20</span><span id="scenarioLabel">Scenario —</span></div>
+        <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+        <button id="endDayButton" class="button button-primary" type="button">End Day 1</button>
+      </div>
+    </section>
 
-  <p class="intro">
-    Beamer Atelier designs LaTeX Beamer themes for academics, educators, 
-    and researchers who present complex ideas. Our themes are built on a philosophy of structure, 
-    clarity, and restraint, combining elegant visual design with strong navigational features that 
-    help audiences follow long, content-dense lectures and research presentations with ease.
-  </p>
+    <section class="account-strip" aria-label="Portfolio summary">
+      <div><span>Cash balance</span><strong id="cashMetric">£100,000.00</strong></div>
+      <div><span>Positions value</span><strong id="positionsMetric">£0.00</strong></div>
+      <div class="featured"><span>Portfolio equity</span><strong id="equityMetric">£100,000.00</strong></div>
+      <div><span>Total P&amp;L</span><strong id="totalPnlMetric">£0.00</strong></div>
+      <div><span>Last daily P&amp;L</span><strong id="dailyPnlMetric">£0.00</strong></div>
+      <div><span>Transaction fees</span><strong id="feesMetric">£0.00</strong></div>
+    </section>
 
-  <a class="button" href="#themes">Explore themes</a>
-  &nbsp;&nbsp;
-  <a class="button" href="ltx-talk.html">ltx-talk</a>
-  &nbsp;&nbsp;
-  <a class="button" href="#about">About Us</a>
-  &nbsp;&nbsp;
-  <a class="button" href="#contact">Contact Us</a>
-</header>
+    <section class="panel market-board" aria-labelledby="marketBoardTitle">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Simulated exchange</p>
+          <h2 id="marketBoardTitle">Sim10 index</h2>
+          <p class="index-description">Ten equally weighted companies · base 1,000 · rebalanced daily</p>
+        </div>
+        <div class="market-heading-details">
+          <div class="index-quote"><span>Index level</span><strong id="sim10Value">1,000.00</strong><small id="sim10Change">0.00 pts · 0.00%</small></div>
+          <div class="market-legend"><span><i class="dot positive-dot"></i>Up today</span><span><i class="dot negative-dot"></i>Down today</span></div>
+        </div>
+      </div>
+      <section class="market-movers" aria-labelledby="marketMoversTitle">
+        <div class="market-movers-heading">
+          <h3 id="marketMoversTitle">Previous-day winners &amp; losers</h3>
+          <p id="marketMoversNote">Loading previous-day results.</p>
+        </div>
+        <div id="marketMoversLists" class="market-movers-lists" hidden>
+          <div><h4>Top gainers</h4><div id="marketGainers" class="market-movers-list"></div></div>
+          <div><h4>Top losers</h4><div id="marketLosers" class="market-movers-list"></div></div>
+        </div>
+      </section>
+      <div id="companyGrid" class="company-grid" role="list" aria-label="Ten simulated companies"></div>
+    </section>
 
-<section id="themes">
-  <h3>Our themes</h3>
+    <div class="trading-workspace">
+      <section class="panel instrument-panel" aria-labelledby="instrumentTitle">
+        <div class="instrument-header">
+          <div class="instrument-identity">
+            <span id="companyTicker" class="ticker-badge">ARCL</span>
+            <div><p id="companySector">Technology</p><h2 id="instrumentTitle">ArcLight Systems</h2></div>
+          </div>
+          <div class="instrument-price">
+            <span>Share price</span>
+            <strong id="selectedPrice">£84.00</strong>
+            <small id="selectedChange">£0.00 · 0.00%</small>
+          </div>
+        </div>
 
-<!-- River -->
-<div class="theme river">
-  <h4>
-    River
-    <span class="theme-badge">Featured</span>
-  </h4>
+        <div class="chart-shell">
+          <div class="chart-heading"><div><h3>Share price history</h3><span>Last 200 trading days · simulated</span></div><span id="priceRange">£84.00 — £84.00</span></div>
+          <svg id="priceChart" viewBox="0 0 800 190" role="img" aria-label="Selected company price history"></svg>
+          <div class="chart-caption"><span>200 trading days earlier</span><span id="chartCurrentDay">Day 1 (current)</span></div>
+        </div>
 
-  <p class="theme-tagline">A disciplined Beamer theme for technical and research presentations.</p>
+        <section class="chart-shell returns-shell" aria-labelledby="returnsTitle">
+          <div class="chart-heading">
+            <div><h3 id="returnsTitle">Daily log returns &amp; volatility</h3><span>200 daily observations · most recent is live until the day closes</span></div>
+          </div>
+          <div class="returns-legend" aria-label="Chart legend">
+            <span><i class="legend-swatch return-positive"></i>Positive log return</span>
+            <span><i class="legend-swatch return-negative"></i>Negative log return</span>
+            <span><i class="legend-swatch return-squared"></i>Squared log return</span>
+          </div>
+          <svg id="returnsChart" viewBox="0 0 800 250" role="img" aria-label="Daily log returns and squared log returns"></svg>
+          <div class="chart-caption"><span>Earlier observations</span><span>Most recent observation</span></div>
+          <p class="returns-note">Log return = ln(current price ÷ previous daily price). Squared log returns are a volatility proxy, not annualised volatility.</p>
+        </section>
 
-  <img class="theme-preview" src="assets/River.png" alt="River Beamer theme preview">
+        <section class="company-profile" aria-labelledby="companyProfileTitle">
+          <h3 id="companyProfileTitle">About the company</h3>
+          <p id="companyDescription"></p>
+        </section>
 
-  <p>
-    River is a premium LaTeX Beamer theme designed for structured academic and technical presentations.
-    It combines a calm visual system with strong navigational clarity, featuring a custom title page,
-    structured outline slide, automatic section dividers, headline frametitles, and a progress-based
-    navigation footline. River also includes elegant boxed environments for definitions, theorems,
-    equations, tables, and figures, making it particularly well suited for mathematical, econometric,
-    and research presentations. Delivered as a downloadable digital package (.sty + documentation)
-    with a commercial license.
-  </p>
+        <div class="share-quote-row">
+          <div><span>Share price</span><strong id="shareQuote">£84.00</strong></div>
+          <div><span>Daily change</span><strong id="shareChange">0.00%</strong></div>
+          <div><span>Model volatility</span><strong id="shareVolatility">27.0%</strong></div>
+          <button id="tradeSharesButton" class="button button-secondary" type="button">Trade shares</button>
+        </div>
+        <p class="field-help">Option prices respond to the share price; their fixed model volatility does not reflect the accelerated intraday moves or bursts.</p>
 
-  <a class="download-button" href="assets/River.pdf" target="_blank" rel="noopener">Download Demo</a><br>
+        <div class="option-chain-heading">
+          <div><p class="eyebrow">Option chain</p><h3>Calls and puts</h3></div>
+          <p>European options · five strikes (spacing may vary) · 100 shares per contract · <span id="expiryDays">35</span> days to expiry</p>
+        </div>
+        <div class="table-wrap chain-wrap">
+          <table class="option-chain">
+            <thead>
+              <tr><th colspan="3" class="call-heading">Calls</th><th>Strike</th><th colspan="3" class="put-heading">Puts</th></tr>
+              <tr><th>Delta</th><th>Price</th><th></th><th></th><th></th><th>Price</th><th>Delta</th></tr>
+            </thead>
+            <tbody id="optionChainBody"></tbody>
+          </table>
+        </div>
+      </section>
 
-  <a class="download-button" href="https://buy.stripe.com/14A00j6g61vN8RgfAm2ZO02" target="_blank" rel="noopener">
-    Buy River — £19
-  </a>
-</div>
+      <aside class="panel order-panel" aria-labelledby="orderTitle">
+        <div class="panel-heading compact">
+          <div><p class="eyebrow">Order ticket</p><h2 id="orderTitle">Create an order</h2></div>
+          <span id="orderStatus" class="status-pill">Market open</span>
+        </div>
 
-  <!-- Snowdrop -->
-  <div class="theme snowdrop">
-  <h4>Snowdrop</h4>
-  <img class="theme-preview" src="assets/Snowdrop.png" alt="Snowdrop Beamer theme preview">
-  <p>
-    Snowdrop is a premium LaTeX Beamer theme designed for academic and professional presentations.
-    Includes title slide, structured outline, automatic section pages, navigation headline with progress,
-    thank-you slide, and a references environment. Delivered as a downloadable digital package (.sty + documentation)
-    and a license agreement.
-  </p>
-  <a class="download-button" href="assets/Snowdrop.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-  <a class="download-button" href="https://buy.stripe.com/fZu6oHeMCa2j5F40Fs2ZO01" target="_blank" rel="noopener">
-    Buy Snowdrop — £19
-  </a>
-</div>
+        <label for="orderCompany">Company</label>
+        <div class="select-wrap"><select id="orderCompany"></select></div>
 
+        <label for="instrumentType">Instrument</label>
+        <div class="select-wrap">
+          <select id="instrumentType">
+            <option value="SHARE">Shares</option>
+            <option value="CALL">Call option</option>
+            <option value="PUT">Put option</option>
+          </select>
+        </div>
 
-  <!-- Durham -->
-  <div class="theme durham">
-    <h4>Durham</h4>
-    <img class="theme-preview" src="assets/Durham.png" alt="Durham Beamer theme preview">
-    <p>
-      A formal academic theme with strong sectional identity and institutional
-      gravitas, suited for finance, economics, and executive education.
-      <strong>Open-source and available on CTAN</strong>.
-    </p>
-    <a class="download-button" href="assets/Durham.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-    <a class="download-button" href="https://ctan.org/pkg/beamertheme-durham" target="_blank" rel="noopener">
-      Get on CTAN
-    </a>
-  </div>
+        <div id="strikeField" hidden>
+          <label for="strikeSelect">Strike price</label>
+          <div class="select-wrap"><select id="strikeSelect"></select></div>
+        </div>
 
-  <!-- Minimalistic -->
-  <div class="theme minimalistic">
-    <h4>Minimalistic</h4>
-    <img class="theme-preview" src="assets/Minimalistic.png" alt="Minimalistic Beamer theme preview">
-    <p>
-      A content-first theme that removes visual noise and foregrounds typographic
-      hierarchy for uninterrupted reading.
-    </p>
-    <a class="download-button" href="assets/Minimalistic.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-    <a class="download-button" href="https://buy.stripe.com/8x24gz7ka8Yfd7w2NA2ZO03" target="_blank" rel="noopener">
-    Buy Minimalistic — £19
-    </a>
-  </div>
+        <fieldset class="side-selector">
+          <legend>Order side</legend>
+          <label><input type="radio" name="orderSide" value="BUY" checked><span>Buy / cover</span></label>
+          <label><input type="radio" name="orderSide" value="SELL"><span>Sell / short</span></label>
+        </fieldset>
 
-  <!-- Pathway -->
-  <div class="theme pathway">
-    <h4>Pathway</h4>
-    <img class="theme-preview" src="assets/Pathway.png" alt="Pathway Beamer theme preview">
-    <p>
-      A progression-driven theme built around directional structure and steady
-      forward movement. Pathway reinforces sequential reasoning and narrative
-      flow, making it ideal for long-form lectures, methodological exposition,
-      and structured academic presentations.
-    </p>
-    <a class="download-button" href="assets/Pathway.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-    <span class="coming-soon">Available Soon</span>
-  </div>
+        <label for="orderType">Order type</label>
+        <div class="select-wrap"><select id="orderType">
+          <option value="MARKET">Market</option>
+          <option value="LIMIT">Limit</option>
+          <option value="STOP">Stop loss</option>
+        </select></div>
+        <div id="triggerPriceField" hidden>
+          <label for="triggerPrice">Limit / stop price per share or option</label>
+          <input id="triggerPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter price">
+          <p class="field-help">Day order. No cash or positions are reserved; stop loss can only reduce an existing position.</p>
+        </div>
 
-  <!-- Line -->
-  <div class="theme line">
-  <h4>Line</h4>
-  <img class="theme-preview" src="assets/Line.png" alt="Line Beamer theme preview">
-  <p>
-    A restrained, lecture-ready theme that uses quiet progress cues and clean
-    structure to keep attention on the argument.
-  </p>
-  <a class="download-button" href="assets/Line.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-  <span class="coming-soon">Available Soon</span>
-  </div>
+        <label for="quantityInput">Quantity</label>
+        <div class="quantity-input"><input id="quantityInput" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"><span id="quantityUnit">shares</span></div>
+        <p id="holdingHint" class="field-help">Current holding: 0 shares</p>
 
-  <!-- Donut -->
-  <div class="theme donut">
-    <h4>Donut</h4>
-    <img class="theme-preview" src="assets/Donut.png" alt="Donut Beamer theme preview">
-    <p>
-      A progress-aware theme using circular navigation cues to support audience
-      orientation without visual dominance.
-    </p>
-    <a class="download-button" href="assets/Donut.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-    <span class="coming-soon">Available Soon</span>
-  </div>
+        <label for="reasonInput">Decision justification</label>
+        <textarea id="reasonInput" rows="3" maxlength="280" placeholder="Explain your market view, hedge or strategy."></textarea>
+        <div class="character-row"><span id="characterCount">0 / 280</span></div>
 
-  <!-- Hourglass -->
-  <div class="theme hourglass">
-    <h4>Hourglass</h4>
-    <img class="theme-preview" src="assets/Hourglass.png" alt="Hourglass Beamer theme preview">
-    <p>
-      A narrative-driven theme built around temporal progression, ideal for
-      methodological, conceptual, and process-oriented lectures.
-    </p>
-    <a class="download-button" href="assets/Hourglass.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-    <span class="coming-soon">Available Soon</span>
-  </div>
+        <div class="order-estimate">
+          <div><span>Market price</span><strong id="estimatePrice">£84.00</strong></div>
+          <div><span>Contract multiplier</span><strong id="estimateMultiplier">1×</strong></div>
+          <div><span>Estimated value</span><strong id="estimateGross">£0.00</strong></div>
+          <div><span>Estimated fee</span><strong id="estimateFee">£0.00</strong></div>
+          <div class="estimate-total"><span id="estimateTotalLabel">Estimated cash required</span><strong id="estimateTotal">£0.00</strong></div>
+        </div>
 
+        <button id="executeOrderButton" class="button button-primary full-width" type="button">Execute order</button>
+        <div class="order-estimate" aria-label="Short margin">
+          <div><span>Current short exposure</span><strong id="shortExposure">£0.00</strong></div>
+          <div><span>Initial margin (50%)</span><strong id="initialMargin">£0.00</strong></div>
+          <div><span>Maintenance margin (30%)</span><strong id="maintenanceMargin">£0.00</strong></div>
+        </div>
+        <p id="projectedMargin" class="field-help" hidden></p>
+        <p class="rules-note">Sell more than your holding to open a short; buy to cover. Opening or increasing a short requires equity of at least 50% of total short exposure. Below 30%, all positions are automatically closed. Short-sale proceeds enter cash. Option exposure uses the current premium, not potential losses; long positions do not offset it. Short shares and calls can have unlimited losses, and equity can become negative.</p>
+      </aside>
+    </div>
 
-  <!-- Battery -->
-  <div class="theme battery">
-    <h4>Battery</h4>
-    <img class="theme-preview" src="assets/Battery.png" alt="Battery Beamer theme preview">
-    <p>
-      A theme that visualises pacing and progression, best suited for workshops,
-      short courses, and modular teaching.
-    </p>
-    <a class="download-button" href="assets/Battery.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-    <span class="coming-soon">Available Soon</span>
-  </div>
+    <section class="panel strategy-panel" aria-labelledby="strategyTitle">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Custom strategy builder</p>
+          <h2 id="strategyTitle">Build a strategy</h2>
+          <p class="section-description">Create your own strategy for one company by combining long or short shares, calls and puts. Options represent 100 shares per contract; share quantities are individual shares. All legs in a strategy execute and close together.</p>
+        </div>
+        <button id="strategyBuildToggle" class="button button-secondary" type="button" aria-pressed="false">Build a strategy</button>
+      </div>
+      <div id="strategyLayout" class="strategy-layout" hidden>
+        <div class="strategy-fields">
+          <div>
+            <label for="strategyCompany">Company</label>
+            <div class="select-wrap"><select id="strategyCompany"></select></div>
+            <p class="field-help">A strategy can contain legs for one company only.</p>
+          </div>
+          <div id="strategySnapshot" class="strategy-snapshot">
+            <strong>Frozen reference prices</strong>
+            <p id="strategySnapshotDetails"></p>
+            <p id="strategySnapshotOptions"></p>
+            <p>Planning only: orders execute at current market prices. Pause and resume to refresh this snapshot.</p>
+          </div>
+          <div>
+            <label for="strategyName">Strategy name</label>
+            <input id="strategyName" type="text" maxlength="80" placeholder="e.g. Earnings volatility view">
+          </div>
+          <div>
+            <label for="strategyQuantity">Strategy units</label>
+            <input id="strategyQuantity" type="number" min="1" step="1" inputmode="numeric" value="1">
+          </div>
+          <div>
+            <label for="strategySide">Action</label>
+            <div class="select-wrap"><select id="strategySide">
+              <option value="BUY">Open new strategy</option>
+              <option value="SELL">Close selected strategy</option>
+            </select></div>
+            <p class="field-help">Closing exits the complete strategy, not individual legs.</p>
+          </div>
+          <div>
+            <label for="strategyOrderType">Order type</label>
+            <div class="select-wrap"><select id="strategyOrderType">
+              <option value="MARKET">Market</option>
+              <option value="LIMIT">Limit</option>
+              <option value="STOP">Stop</option>
+            </select></div>
+          </div>
+          <div id="strategyTriggerPriceField" hidden>
+            <label for="strategyTriggerPrice">Limit / stop price per package</label>
+            <input id="strategyTriggerPrice" type="number" step="any" inputmode="decimal" placeholder="Enter signed package price">
+            <p class="field-help">Day-only orders are not reserved. A signed package value can be negative.</p>
+          </div>
+          <div class="strategy-leg-builder">
+            <h3>Add a leg</h3>
+            <div class="strategy-leg-controls">
+              <div>
+                <label for="strategyLegType">Instrument</label>
+                <div class="select-wrap"><select id="strategyLegType">
+                  <option value="SHARE">Share</option>
+                  <option value="CALL">Call</option>
+                  <option value="PUT">Put</option>
+                </select></div>
+              </div>
+              <div>
+                <label for="strategyLegSide">Position</label>
+                <div class="select-wrap"><select id="strategyLegSide">
+                  <option value="BUY">Long (buy)</option>
+                  <option value="SELL">Short (sell)</option>
+                </select></div>
+              </div>
+              <div id="strategyLegStrikeField">
+                <label for="strategyLegStrike">Strike</label>
+                <div class="select-wrap"><select id="strategyLegStrike"></select></div>
+              </div>
+              <div>
+                <label for="strategyLegQuantity">Quantity</label>
+                <input id="strategyLegQuantity" type="number" min="1" step="1" inputmode="numeric" value="1">
+              </div>
+              <button id="addStrategyLegButton" class="button button-secondary" type="button">Add leg</button>
+            </div>
+            <p class="field-help">Share quantities are shares; call and put quantities are contracts.</p>
+            <p id="strategyLegStrikeHelp" class="field-help">The reference strike matches the frozen share price. Added strikes stay fixed.</p>
+          </div>
+          <div class="strategy-leg-list-wrap">
+            <h3>Strategy legs</h3>
+            <div id="strategyLegList" class="strategy-leg-list" aria-live="polite"></div>
+          </div>
+          <p id="strategyBuilderStatus" class="strategy-builder-status" role="status">Add one or more legs to build your strategy.</p>
+          <div class="strategy-reason">
+            <label for="strategyReason">Decision justification</label>
+            <textarea id="strategyReason" rows="2" maxlength="280" placeholder="Explain your market view and chosen legs."></textarea>
+          </div>
+        </div>
+        <div class="strategy-preview">
+          <div class="strategy-payoff">
+            <h3>Illustrative profit or loss at expiry</h3>
+            <p>The chart illustrates profit or loss at option expiry using the displayed reference prices, including opening premiums and fees. Execution uses current market prices. The simulation closes positions at Day 20 model prices, before expiry; actual results will differ and closing fees apply.</p>
+            <ul id="strategyPayoffLegend" class="payoff-legend" aria-label="Payoff chart legend"></ul>
+            <svg id="strategyPayoff" viewBox="0 0 500 500" role="img" aria-label="Illustrative strategy profit or loss at expiry"></svg>
+            <p class="field-help">Horizontal axis: share price at expiry. Vertical axis: illustrative profit or loss. The chart shows a limited price range.</p>
+            <p id="strategyPayoffPricingNote" class="field-help" hidden>The signed package value can be negative; the net payoff reflects the sum of its legs.</p>
+          </div>
+        </div>
+        <div class="strategy-actions">
+          <div class="order-estimate">
+            <div><span id="strategyPriceLabel">Reference package price per unit</span><strong id="strategyPrice">£0.00</strong></div>
+            <div><span>Estimated fee</span><strong id="strategyFee">£0.00</strong></div>
+            <div class="estimate-total"><span id="strategyTotalLabel">Estimated cash required</span><strong id="strategyTotal">£0.00</strong></div>
+          </div>
+          <div class="strategy-action-buttons">
+            <button id="executeStrategyButton" class="button button-primary full-width" type="button">Open new strategy</button>
+            <button id="strategyNewButton" class="button button-secondary full-width" type="button">Build a new strategy</button>
+          </div>
+          <p class="rules-note">All custom short positions require gross short margin with no hedging offsets. Short shares and calls can have unlimited losses.</p>
+        </div>
+      </div>
+    </section>
 
-  <!-- Futurista -->
-  <div class="theme futurista">
-    <h4>Futurista</h4>
-    <img class="theme-preview" src="assets/Futurista.png" alt="Futurista Beamer theme preview">
-    <p>
-      A cool-toned experimental theme emphasising composure and horizontal
-      structure for modern technical presentations.
-    </p>
-    <a class="download-button" href="assets/Futurista.pdf" target="_blank" rel="noopener">Download Demo</a><br>
-    <span class="coming-soon">Available Soon</span>
-  </div>
+    <section class="panel portfolio-panel" aria-labelledby="portfolioTitle">
+      <div class="panel-heading compact">
+        <div><p class="eyebrow">Mark-to-market</p><h2 id="portfolioTitle">Portfolio positions</h2></div>
+        <span id="positionCount" class="count-label">0 open positions</span>
+      </div>
+      <div class="table-wrap">
+        <table class="portfolio-table">
+          <thead><tr><th>Company</th><th>Instrument</th><th>Quantity</th><th>Average cost</th><th>Market price</th><th>Market value</th><th>Unrealised P&amp;L</th><th></th></tr></thead>
+          <tbody id="portfolioBody"><tr class="empty-row"><td colspan="8">No open positions. Select a company and place your first order.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
 
-</section>
+    <section class="panel performance-panel" aria-labelledby="performanceTitle">
+      <div class="panel-heading performance-heading">
+        <div>
+          <p class="eyebrow">Submission output</p>
+          <h2 id="performanceTitle">Performance report</h2>
+          <p class="section-description">Charts update as each trading day closes. Add your details and download one submission-ready PNG report.</p>
+        </div>
+        <button id="downloadPerformanceButton" class="button button-primary" type="button">Download performance report</button>
+      </div>
 
-<section id="about">
-  <h3>About Beamer Atelier</h3>
+      <div class="student-details" aria-label="Student submission details">
+        <label for="studentName">Student name<input id="studentName" type="text" maxlength="80" autocomplete="name" placeholder="Enter your full name"></label>
+        <label for="studentId">Student ID<input id="studentId" type="text" maxlength="40" autocomplete="off" placeholder="Enter your student ID"></label>
+        <div><span>Scenario code</span><strong id="reportScenario">—</strong></div>
+      </div>
 
-  <p>
-    Beamer Atelier is a design studio dedicated to teaching-first LaTeX Beamer themes.
-    Our work is grounded in the belief that presentation design should support thinking,
-    explanation, and sustained attention—especially in academic and professional
-    teaching contexts.
-  </p>
+      <div class="benchmark-comparison">
+        <div class="benchmark-heading">
+          <div><p class="eyebrow">Automated benchmark</p><h3>Last closed day comparison</h3></div>
+          <strong id="comparisonDay"></strong>
+        </div>
+        <p>Independent portfolio: 50% shares, 25% calls and 25% puts, equally allocated across the ten companies and rebalanced daily. Whole units, normal fees and cash interest apply.</p>
+        <p id="comparisonPending">The comparison appears after Day 1 closes.</p>
+        <div id="comparisonTable" class="table-wrap" hidden>
+          <table class="comparison-table">
+            <thead><tr><th>Portfolio</th><th>Closing equity</th><th>Daily P&amp;L</th><th>Total P&amp;L</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Student</th><td id="studentCloseEquity"></td><td id="studentCloseDaily"></td><td id="studentCloseTotal"></td></tr>
+              <tr><th scope="row">Benchmark</th><td id="benchmarkCloseEquity"></td><td id="benchmarkCloseDaily"></td><td id="benchmarkCloseTotal"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-  <p>
-    Rather than prioritising visual novelty, Beamer Atelier focuses on structure,
-    navigational clarity, and typographic discipline. Each theme is built as a stable
-    visual system, intended to recede behind the content while quietly guiding audiences
-    through complex material.
-  </p>
+      <div class="performance-grid">
+        <article class="chart-card">
+          <div class="chart-card-heading"><div><span>Portfolio performance</span><h3>Equity curve</h3></div><strong id="chartEquityValue">£100,000.00</strong></div>
+          <div class="chart-legend"><span>Student</span><span>Benchmark (closed days)</span></div>
+          <canvas id="equityChart" class="performance-canvas" role="img" aria-label="Student and benchmark equity by trading day">Portfolio equity chart</canvas>
+        </article>
+        <article class="chart-card">
+          <div class="chart-card-heading"><div><span>Risk and return</span><h3>Daily profit and loss</h3></div><strong id="chartDailyValue">£0.00</strong></div>
+          <canvas id="dailyPnlChart" class="performance-canvas" role="img" aria-label="Daily profit and loss by trading day">Daily profit and loss chart</canvas>
+        </article>
+      </div>
+      <p class="chart-note">The current trading day is included as a live mark-to-market value. Final reports include all 20 completed days and automatic liquidation costs.</p>
+    </section>
 
-  <p>
-    The themes are designed for long-form lectures, research presentations, and
-    executive teaching, where clarity, consistency, and cognitive ease matter more
-    than decoration.
-  </p>
-</section>
+    <section class="panel activity-panel" aria-labelledby="conditionalTitle">
+      <div class="panel-heading compact">
+        <div><p class="eyebrow">Day orders</p><h2 id="conditionalTitle">Limit and stop-loss orders</h2></div>
+        <span id="conditionalCount" class="count-label">0 pending</span>
+      </div>
+      <p class="section-description">Orders are checked at each price update and expire at the end of the day. Stop losses execute at the current market price, which may be worse than the stop.</p>
+      <div class="table-wrap">
+        <table class="conditional-table">
+          <thead><tr><th>Day</th><th>Instrument</th><th>Side</th><th>Type</th><th>Quantity</th><th>Trigger</th><th>Status</th><th></th></tr></thead>
+          <tbody id="conditionalBody"><tr class="empty-row"><td colspan="8">No limit or stop-loss orders.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
 
-<section id="contact">
-  <h3>Contact</h3>
-  <p>For questions, feedback, or scholarly collaboration:</p>
-  <a class="button" href="mailto:hellobeameratelier@gmail.com">
-    hellobeameratelier@gmail.com
-  </a>
-</section>
+    <section class="panel activity-panel" aria-labelledby="activityTitle">
+      <div class="panel-heading compact">
+        <div><p class="eyebrow">Audit trail</p><h2 id="activityTitle">Trading activity</h2></div>
+        <div class="activity-filters">
+          <button class="filter-button active" type="button" data-filter="ALL">All orders</button>
+          <button class="filter-button" type="button" data-filter="TODAY">Today</button>
+          <span id="orderCount" class="count-label">0 orders</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="activity-table">
+          <thead><tr><th>Day</th><th>Company</th><th>Instrument</th><th>Side</th><th>Quantity</th><th>Price</th><th>Gross value</th><th>Fee</th><th>Reason</th></tr></thead>
+          <tbody id="activityBody"><tr class="empty-row"><td colspan="9">Executed orders will appear here.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
 
-<section class="go-up">
-  <a class="button" href="#top">Go up</a>
-</section>
+    <p class="disclaimer">Educational simulation only. All companies and prices are fictional. Option values use a Black–Scholes model; no real orders or market data are involved.</p>
+  </main>
+  <footer class="site-footer">&copy; 2026 Suhail Rizwan. All rights reserved.</footer>
 
-<footer>
-  © 2026 Beamer Atelier — Independent scholarly design project
-  <br>
-  <a href="ltx-talk.html">ltx-talk</a> |
-  <a href="terms.html">Terms & Conditions</a> |
-  <a href="refund.html">Refund Policy</a> |
-  <a href="license.html">License Agreement</a> |
-  <a href="privacy.html">Privacy Policy</a>
-</footer>
+  <dialog id="dayDialog" class="modal day-modal">
+    <div class="modal-body">
+      <div class="modal-icon" aria-hidden="true">✓</div>
+      <p class="eyebrow">Day complete</p>
+      <h2 id="dayDialogTitle">Day 1 has closed</h2>
+      <p id="dayDialogMessage">The next set of simulated market prices is ready.</p>
+      <div class="day-results">
+        <div><span>Closing equity</span><strong id="dayCloseEquity">£100,000.00</strong></div>
+        <div><span>Daily P&amp;L</span><strong id="dayClosePnl">£0.00</strong></div>
+        <div><span>Benchmark closing equity</span><strong id="dayBenchmarkEquity">£100,000.00</strong></div>
+        <div><span>Benchmark daily P&amp;L</span><strong id="dayBenchmarkPnl">£0.00</strong></div>
+      </div>
+      <button id="continueButton" class="button button-primary full-width" type="button">Continue to Day 2</button>
+    </div>
+  </dialog>
 
+  <dialog id="marginDialog" class="modal">
+    <div class="modal-body">
+      <p class="eyebrow">Margin call</p>
+      <h2>Positions liquidated</h2>
+      <p>Portfolio equity fell below the 30% maintenance margin. All positions were closed at current model prices, including closing fees, and pending day orders were cancelled. You may continue with the remaining cash.</p>
+      <button id="closeMarginButton" class="button button-primary full-width" type="button">Return to portfolio</button>
+    </div>
+  </dialog>
+
+  <dialog id="completeDialog" class="modal complete-modal">
+    <div class="modal-body">
+      <div class="modal-icon complete" aria-hidden="true">20</div>
+      <p class="eyebrow">Simulation complete</p>
+      <h2>Final portfolio performance</h2>
+      <p id="completeDialogMessage">All remaining shares and options have been liquidated at the Day 20 model prices.</p>
+      <div class="final-grid">
+        <div><span>Final equity</span><strong id="finalEquity">£0.00</strong></div>
+        <div><span>Total P&amp;L</span><strong id="finalPnl">£0.00</strong></div>
+        <div><span>Orders executed</span><strong id="finalOrders">0</strong></div>
+        <div><span>Total fees</span><strong id="finalFees">£0.00</strong></div>
+        <div><span>Benchmark final equity</span><strong id="finalBenchmarkEquity">£0.00</strong></div>
+        <div><span>Benchmark total P&amp;L</span><strong id="finalBenchmarkPnl">£0.00</strong></div>
+      </div>
+      <button id="finalDownloadButton" class="button button-primary full-width" type="button">Download final activity</button>
+      <button id="finalPerformanceButton" class="button button-primary full-width" type="button">Download performance report</button>
+      <button id="closeCompleteButton" class="button button-secondary full-width" type="button">Return to portfolio</button>
+    </div>
+  </dialog>
+
+  <dialog id="resetDialog" class="modal reset-modal">
+    <form method="dialog" id="resetForm" class="modal-body">
+      <button class="modal-close" value="cancel" aria-label="Close reset dialog" type="submit" formnovalidate>×</button>
+      <p id="resetModeLabel" class="eyebrow">Protected action</p>
+      <h2>Start a new random market?</h2>
+      <p>This discards the portfolio and activity log, restores £100,000 cash and generates ten new simulated price paths.</p>
+      <div id="resetPasswordField">
+        <label for="resetPassword">Reset password</label>
+        <input id="resetPassword" type="password" autocomplete="current-password" required>
+      </div>
+      <p id="resetError" class="form-error" role="alert" hidden>Incorrect password. The simulation was not reset.</p>
+      <div class="modal-actions">
+        <button class="button button-secondary" value="cancel" type="submit" formnovalidate>Cancel</button>
+        <button id="confirmResetButton" class="button button-danger" value="default" type="button">Generate new market</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
